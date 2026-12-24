@@ -1,0 +1,49 @@
+#!/usr/bin/make -f
+DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
+VALE_VERSION := $(shell dpkg-parsechangelog -S Version | sed 's/[-~].*//')
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+# Upstream's static release binaries are repackaged, not compiled here.
+override_dh_auto_build:
+	@arch="$(DEB_HOST_ARCH)"; \
+	case "$$arch" in \
+		amd64) REL="vale_$(VALE_VERSION)_Linux_64-bit" ;; \
+		arm64) REL="vale_$(VALE_VERSION)_Linux_arm64" ;; \
+		*) echo "Unsupported architecture: $$arch"; exit 1 ;; \
+	esac; \
+	echo "Downloading $$REL..."; \
+	wget -q "https://github.com/vale-cli/vale/releases/download/v$(VALE_VERSION)/$$REL.tar.gz"; \
+	mkdir -p "$$REL"; \
+	tar -xf "$$REL.tar.gz" -C "$$REL"; \
+	rm -f "$$REL.tar.gz"; \
+	[ -f "$$REL/vale" ] || { echo "Unexpected tarball layout in $$REL"; exit 1; }; \
+	"$$REL/vale" completion bash > "$$REL/vale.bash"; \
+	"$$REL/vale" completion zsh > "$$REL/_vale"; \
+	"$$REL/vale" completion fish > "$$REL/vale.fish"; \
+	echo "$$REL" > .vale_release_name
+
+override_dh_auto_install:
+	@REL=$$(cat .vale_release_name); \
+	install -D -m 755 "$$REL/vale" debian/vale/usr/bin/vale; \
+	install -D -m 644 "$$REL/vale.bash" debian/vale/usr/share/bash-completion/completions/vale; \
+	install -D -m 644 "$$REL/_vale" debian/vale/usr/share/zsh/vendor-completions/_vale; \
+	install -D -m 644 "$$REL/vale.fish" debian/vale/usr/share/fish/vendor_completions.d/vale.fish
+
+override_dh_auto_test:
+
+override_dh_auto_clean:
+	@if [ -f .vale_release_name ]; then \
+		rm -rf "$$(cat .vale_release_name)" .vale_release_name || true; \
+	fi
+
+# Go binary: nothing to strip, no shared libraries, and dwz aborts on Go's
+# compressed debug sections (trap 2).
+override_dh_strip:
+
+override_dh_dwz:
+
+override_dh_shlibdeps:

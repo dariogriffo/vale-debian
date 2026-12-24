@@ -1,0 +1,25 @@
+Source: vale
+Section: text
+Priority: optional
+Maintainer: Dario Griffo <dariogriffo@gmail.com>
+Build-Depends: debhelper-compat (= 13), wget, ca-certificates
+Standards-Version: 4.6.2
+Homepage: https://vale.sh
+Rules-Requires-Root: no
+
+Package: vale
+Architecture: amd64 arm64
+Depends: ${misc:Depends}
+Suggests: xsltproc
+Description: markup-aware linter for prose
+ Vale checks prose against a style guide: Markdown, AsciiDoc,
+ reStructuredText, HTML, Org, XML and the comments and strings in source
+ code. Rules are plain YAML files, grouped into styles, so a team can
+ enforce its own voice, terminology and spelling, or use a published style
+ such as Microsoft, Google, write-good or proselint.
+ .
+ Styles are not bundled. List them in a .vale.ini (Packages = Google) and run
+ `vale sync`, which downloads them into the StylesPath, along with the
+ grammars and language models the configuration needs. AsciiDoc and
+ reStructuredText are read natively; XML needs xsltproc. Shell completions
+ for bash, zsh and fish are included.
